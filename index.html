@@ -4176,19 +4176,27 @@ document.getElementById('ucus-import-btn').addEventListener('click', async funct
 })();
 
 
-
 const SLIDER_GECIS_SURESI = 2000; // 2 saniye
 const SLIDER_GECIS_ANIMASYONU = 650; // Yumuşak açılış/kapanış süresi (ms)
+
+const GITHUB_REPO = 'ademcolak68-debug/ucus-360-imagesli';
+const GITHUB_BRANCH = ''; // Boşsa varsayılan dal kullanılır (örn. 'main')
+const GITHUB_KLASOR_KAYIT_ANAHTARI = 'ennetmax_github_slider_klasor_v1';
 
 let sliderGorselleri = [];
 let sliderIndex = 0;
 let sliderZamanlayici = null;
 let sliderKapatmaZamanlayici = null;
+let seciliGithubKlasoru = '';
 
 const resimSliderModal = document.getElementById('resim-slider-modal');
 const sliderAktifResim = document.getElementById('slider-aktif-resim');
 const sliderAltyazi = document.getElementById('slider-altyazi');
 const sliderNoktalar = document.getElementById('slider-noktalar');
+
+function altyaziMetniBicimle(metin) {
+    return String(metin || '').replace(/\\n/g, '\n');
+}
 
 function sliderNoktalariniCiz() {
     sliderNoktalar.innerHTML = '';
@@ -4206,7 +4214,7 @@ function sliderResimGoster(index) {
     sliderAktifResim.style.opacity = '0';
     setTimeout(() => {
         sliderAktifResim.src = item.src;
-        sliderAltyazi.textContent = item.baslik || '';
+        sliderAltyazi.textContent = altyaziMetniBicimle(item.baslik);
         sliderNoktalariniCiz();
         sliderAktifResim.style.opacity = '1';
     }, 180);
@@ -4256,7 +4264,7 @@ function resimSliderModalAc() {
     const ilkItem = sliderGorselleri[0];
     sliderAktifResim.src = ilkItem.src;
     sliderAktifResim.style.opacity = '1';
-    sliderAltyazi.textContent = ilkItem.baslik || '';
+    sliderAltyazi.textContent = altyaziMetniBicimle(ilkItem.baslik);
     sliderNoktalariniCiz();
 
     resimSliderModal.classList.remove('slider-acik');
@@ -4276,21 +4284,161 @@ function resimSliderModalAc() {
     }, SLIDER_GECIS_SURESI);
 }
 
-(function () {
-    let klasorInput = document.getElementById('slider-klasor-input');
-    let klasorBtn = document.getElementById('slider-klasor-sec-btn');
+async function githubKlasorIceriginiGetir(klasorYolu = '') {
+    const temizYol = String(klasorYolu || '').replace(/^\/+|\/+$/g, '');
+    const refParam = GITHUB_BRANCH ? `?ref=${encodeURIComponent(GITHUB_BRANCH)}` : '';
+    const apiUrl = temizYol
+        ? `https://api.github.com/repos/${GITHUB_REPO}/contents/${encodeURIComponent(temizYol).replace(/%2F/g, '/')}${refParam}`
+        : `https://api.github.com/repos/${GITHUB_REPO}/contents${refParam}`;
 
-    if (!klasorInput) {
-        klasorInput = document.createElement('input');
-        klasorInput.type = 'file';
-        klasorInput.id = 'slider-klasor-input';
-        klasorInput.setAttribute('webkitdirectory', '');
-        klasorInput.setAttribute('directory', '');
-        klasorInput.multiple = true;
-        klasorInput.accept = 'image/*';
-        klasorInput.style.display = 'none';
-        document.body.appendChild(klasorInput);
+    const yanit = await fetch(apiUrl, {
+        headers: { Accept: 'application/vnd.github+json' }
+    });
+
+    if (!yanit.ok) {
+        throw new Error(`GitHub API hatası (${yanit.status})`);
     }
+
+    const veri = await yanit.json();
+    return Array.isArray(veri) ? veri : [];
+}
+
+async function githubKlasorunuSlideraYukle(klasorYolu, sessiz = false) {
+    const temizYol = String(klasorYolu || '').trim().replace(/^\/+|\/+$/g, '');
+    if (!temizYol) return false;
+
+    const ogeler = await githubKlasorIceriginiGetir(temizYol);
+
+    const gorselDosyalari = ogeler
+        .filter((o) => o.type === 'file' && /\.(jpe?g|png)$/i.test(o.name))
+        .sort((a, b) => a.name.localeCompare(b.name, 'tr', { numeric: true }));
+
+    if (!gorselDosyalari.length) {
+        sliderGorselleri = [];
+        if (!sessiz && typeof bildirimGoster === 'function') {
+            bildirimGoster(`"${temizYol}" klasöründe görsel bulunamadı.`, 'uyari');
+        }
+        return false;
+    }
+
+    seciliGithubKlasoru = temizYol;
+    sliderGorselleri = gorselDosyalari.map((dosya, i) => ({
+        src: dosya.download_url,
+        baslik: dosya.name.replace(/\.[^/.]+$/, '') || `Görsel ${i + 1}`
+    }));
+
+    try {
+        localStorage.setItem(GITHUB_KLASOR_KAYIT_ANAHTARI, temizYol);
+    } catch (e) {}
+
+    const maxInput = document.getElementById('slider-max-sayi');
+    if (maxInput) {
+        maxInput.value = String(sliderGorselleri.length);
+    }
+
+    const btn = document.getElementById('slider-klasor-sec-btn');
+    if (btn) {
+        btn.textContent = `${temizYol} (${sliderGorselleri.length})`;
+    }
+
+    if (!sessiz && typeof bildirimGoster === 'function') {
+        bildirimGoster(`"${temizYol}" klasöründen ${sliderGorselleri.length} görsel sabitlendi.`, 'olumlu');
+    }
+
+    return true;
+}
+
+async function githubKlasorSeciciModaliniAc() {
+    let secici = document.getElementById('github-klasor-secici-modal');
+    if (!secici) {
+        secici = document.createElement('div');
+        secici.id = 'github-klasor-secici-modal';
+        secici.style.cssText = 'position:fixed; inset:0; z-index:10060; background:rgba(0,0,0,0.7); display:flex; align-items:center; justify-content:center; padding:14px; font-family:Arial,sans-serif;';
+        secici.innerHTML = `
+            <div style="width:min(360px,94vw); max-height:75vh; display:flex; flex-direction:column; gap:10px; background:#0f172a; color:#fff; border:1px solid #38bdf8; border-radius:9px; padding:14px; box-sizing:border-box;">
+                <div style="display:flex; align-items:center; justify-content:space-between;">
+                    <strong style="font-size:14px;">GitHub Klasör Seç</strong>
+                    <button type="button" id="gh-klasor-kapat" style="width:26px; height:26px; border:0; border-radius:4px; background:#334155; color:#fff; cursor:pointer; font-size:16px;">✕</button>
+                </div>
+                <div id="gh-aktif-yol" style="font-size:11px; color:#94a3b8; word-break:break-all;">Kök dizin (/)</div>
+                <div id="gh-klasor-listesi" style="overflow-y:auto; display:flex; flex-direction:column; gap:6px; min-height:120px;"></div>
+                <button type="button" id="gh-mevcut-klasoru-sec" style="padding:8px; border:0; border-radius:5px; background:#0284c7; color:#fff; font-size:12px; cursor:pointer;">Bu Klasörü Kullan</button>
+            </div>
+        `;
+        document.body.appendChild(secici);
+
+        secici.querySelector('#gh-klasor-kapat').addEventListener('click', () => {
+            secici.style.display = 'none';
+        });
+    }
+
+    secici.style.display = 'flex';
+    const listeEl = secici.querySelector('#gh-klasor-listesi');
+    const yolEl = secici.querySelector('#gh-aktif-yol');
+    const secBtn = secici.querySelector('#gh-mevcut-klasoru-sec');
+
+    let suAnkiYol = '';
+
+    async function klasorleriListele(yol) {
+        suAnkiYol = yol;
+        yolEl.textContent = yol ? `Klasör: ${yol}` : 'Kök dizin (/)';
+        secBtn.disabled = !yol;
+        secBtn.style.opacity = yol ? '1' : '0.5';
+        listeEl.innerHTML = '<div style="font-size:12px; color:#94a3b8;">Yükleniyor...</div>';
+
+        try {
+            const ogeler = await githubKlasorIceriginiGetir(yol);
+            const klasorler = ogeler.filter((o) => o.type === 'dir');
+            listeEl.innerHTML = '';
+
+            if (yol) {
+                const ustYol = yol.split('/').slice(0, -1).join('/');
+                const geriBtn = document.createElement('button');
+                geriBtn.type = 'button';
+                geriBtn.textContent = '⬅ Üst Klasör';
+                geriBtn.style.cssText = 'text-align:left; padding:7px 10px; border:1px solid #334155; border-radius:5px; background:#1e293b; color:#e2e8f0; font-size:12px; cursor:pointer;';
+                geriBtn.addEventListener('click', () => klasorleriListele(ustYol));
+                listeEl.appendChild(geriBtn);
+            }
+
+            if (!klasorler.length) {
+                const bos = document.createElement('div');
+                bos.style.cssText = 'font-size:12px; color:#94a3b8; padding:6px 0;';
+                bos.textContent = 'Alt klasör bulunamadı.';
+                listeEl.appendChild(bos);
+                return;
+            }
+
+            klasorler.forEach((k) => {
+                const kBtn = document.createElement('button');
+                kBtn.type = 'button';
+                kBtn.textContent = `📁 ${k.name}`;
+                kBtn.style.cssText = 'text-align:left; padding:7px 10px; border:1px solid #334155; border-radius:5px; background:#1e293b; color:#fff; font-size:12px; cursor:pointer;';
+                kBtn.addEventListener('click', () => klasorleriListele(k.path));
+                listeEl.appendChild(kBtn);
+            });
+        } catch (err) {
+            listeEl.innerHTML = `<div style="font-size:12px; color:#f87171;">${err.message}</div>`;
+        }
+    }
+
+    secBtn.onclick = async () => {
+        if (!suAnkiYol) return;
+        secici.style.display = 'none';
+        try {
+            await githubKlasorunuSlideraYukle(suAnkiYol);
+        } catch (err) {
+            if (typeof bildirimGoster === 'function') {
+                bildirimGoster(`Klasör okunamadı: ${err.message}`, 'olumsuz');
+            }
+        }
+    };
+
+    await klasorleriListele('');
+}
+
+(function () {
+    let klasorBtn = document.getElementById('slider-klasor-sec-btn');
 
     if (!klasorBtn) {
         const ucusKart = document.querySelector('#ucus-modal .ucus-modal-kart');
@@ -4301,7 +4449,7 @@ function resimSliderModalAc() {
             klasorBtn = document.createElement('button');
             klasorBtn.type = 'button';
             klasorBtn.id = 'slider-klasor-sec-btn';
-            klasorBtn.textContent = 'Görsel Klasörü Seç';
+            klasorBtn.textContent = 'GitHub Klasörü Seç';
             klasorBtn.style.cssText = 'flex:1; padding:7px; border:0; border-radius:4px; background:#334155; color:#fff; cursor:pointer; font-size:10px;';
 
             sarici.appendChild(klasorBtn);
@@ -4309,56 +4457,19 @@ function resimSliderModalAc() {
         }
     }
 
-    if (!klasorBtn || !klasorInput) return;
+    if (!klasorBtn) return;
 
-    klasorBtn.addEventListener('click', () => {
-        klasorInput.click();
-    });
+    klasorBtn.textContent = 'GitHub Klasörü Seç';
+    klasorBtn.addEventListener('click', githubKlasorSeciciModaliniAc);
 
-    klasorInput.addEventListener('change', (e) => {
-        // Seçilen klasördeki görselleri filtrele ve 1, 2, 3... sayısal sırasına göre diz
-        const gorselDosyalari = Array.from(e.target.files || [])
-            .filter((f) =>
-                f.type.startsWith('image/') ||
-                /\.(jpe?g|png)$/i.test(f.name)
-            )
-            .sort((a, b) => a.name.localeCompare(b.name, 'tr', { numeric: true }));
-
-        if (!gorselDosyalari.length) {
-            sliderGorselleri = [];
-            if (typeof bildirimGoster === 'function') {
-                bildirimGoster('Seçilen klasörde görsel bulunamadı.', 'uyari');
-            }
-            e.target.value = '';
-            return;
+    try {
+        const kayitliKlasor = localStorage.getItem(GITHUB_KLASOR_KAYIT_ANAHTARI);
+        if (kayitliKlasor) {
+            githubKlasorunuSlideraYukle(kayitliKlasor, true).catch(() => {});
         }
-
-        // Önceki blob URL'leri temizle
-        sliderGorselleri.forEach((item) => {
-            if (item.src && item.src.startsWith('blob:')) {
-                URL.revokeObjectURL(item.src);
-            }
-        });
-
-        // Bulunan resim sayısına göre slider listesini sabitle (fixle)
-        sliderGorselleri = gorselDosyalari.map((dosya, i) => ({
-            src: URL.createObjectURL(dosya),
-            baslik: dosya.name.replace(/\.[^/.]+$/, '') || `Görsel ${i + 1}`
-        }));
-
-        // Varsa modaldaki sayı kutusunu da bulunan gerçek adede güncelle
-        const maxInput = document.getElementById('slider-max-sayi');
-        if (maxInput) {
-            maxInput.value = String(sliderGorselleri.length);
-        }
-
-        if (typeof bildirimGoster === 'function') {
-            bildirimGoster(`${sliderGorselleri.length} görsel bulundu ve slider sabitlendi.`, 'olumlu');
-        }
-
-        e.target.value = '';
-    });
+    } catch (e) {}
 })();
+
 </script>
 </body>
 </html>
