@@ -1,0 +1,108 @@
+{
+  "format": "ennetmax-ucus-projesi",
+  "version": 1,
+  "ucusAyarlari": {
+    "baslangicZoom": "17",
+    "ucusZoom": "17",
+    "kameraAcisi": "45",
+    "kameraYonu": "0",
+    "donusHizi": "20",
+    "duraklar": [
+      {
+        "ad": "1",
+        "koordinat": "34.016326, 38.362726",
+        "sure": "",
+        "etiket": "Satılık \\nDaire"
+      },
+      {
+        "ad": "2",
+        "koordinat": "34.017672, 38.363342",
+        "sure": "",
+        "etiket": "Süslü Cami"
+      },
+      {
+        "ad": "3",
+        "koordinat": "34.011588, 38.365734",
+        "sure": "",
+        "etiket": "Adliye"
+      },
+      {
+        "ad": "4",
+        "koordinat": "34.015265, 38.367045",
+        "sure": "",
+        "etiket": "ADS Alışveriş Mrk"
+      }
+    ],
+    "yolYazilari": [
+      {
+        "id": 1,
+        "yolAdi": "Atatürk Bulvarı",
+        "boyut": 12,
+        "nokta1": [
+          34.01134369808949,
+          38.36426276213851
+        ],
+        "nokta2": [
+          34.01687894945536,
+          38.36403903829583
+        ]
+      },
+      {
+        "id": 3,
+        "yolAdi": "1604.Sokak",
+        "boyut": 11,
+        "nokta1": [
+          34.01571536776402,
+          38.36349360835578
+        ],
+        "nokta2": [
+          34.01618538935341,
+          38.36260371654029
+        ]
+      },
+      {
+        "id": 4,
+        "yolAdi": "53.Sokak",
+        "boyut": 11,
+        "nokta1": [
+          34.015982677246626,
+          38.36242946044996
+        ],
+        "nokta2": [
+          34.01725940873709,
+          38.36286270222004
+        ]
+      }
+    ]
+  },
+  "tanitimBilgileri": [
+    {
+      "text": "Taşpazar Mahallesinde",
+      "color": "#ffffff",
+      "size": "16",
+      "weight": "700",
+      "isBadge": false
+    },
+    {
+      "text": "Başlangıç Fiyatı: 2.650.000 TL",
+      "color": "#facc15",
+      "size": "16",
+      "weight": "600",
+      "isBadge": false
+    },
+    {
+      "text": "80  m2",
+      "color": "#ff0000",
+      "size": "16",
+      "weight": "600",
+      "isBadge": false
+    },
+    {
+      "text": "SATILIK 2+1 DAİRE",
+      "color": "#0284c7",
+      "size": "18",
+      "weight": "800",
+      "isBadge": true
+    }
+  ]
+}
