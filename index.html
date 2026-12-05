@@ -4189,6 +4189,7 @@ document.getElementById('ucus-import-btn').addEventListener('click', async funct
 
 
 const SLIDER_GECIS_SURESI = 2000; // 2 saniye
+const SLIDER_SON_RESIM_BEKLEME = 3000; // Son resimden sonra 3 saniye bekleme
 const SLIDER_GECIS_ANIMASYONU = 650; // Yumuşak açılış/kapanış süresi (ms)
 
 const GITHUB_REPO = 'ademcolak68-debug/ucus-360-imagesli';
@@ -4198,6 +4199,7 @@ const GITHUB_KLASOR_KAYIT_ANAHTARI = 'ennetmax_github_slider_klasor_v1';
 let sliderGorselleri = [];
 let sliderIndex = 0;
 let sliderZamanlayici = null;
+let sliderSonResimZamanlayici = null;
 let sliderKapatmaZamanlayici = null;
 let seciliGithubKlasoru = '';
 
@@ -4208,6 +4210,21 @@ const sliderNoktalar = document.getElementById('slider-noktalar');
 
 function altyaziMetniBicimle(metin) {
     return String(metin || '').replace(/\\n/g, '\n');
+}
+
+function sliderZamanlayicilariTemizle() {
+    if (sliderZamanlayici) {
+        clearInterval(sliderZamanlayici);
+        sliderZamanlayici = null;
+    }
+    if (sliderSonResimZamanlayici) {
+        clearTimeout(sliderSonResimZamanlayici);
+        sliderSonResimZamanlayici = null;
+    }
+    if (sliderKapatmaZamanlayici) {
+        clearTimeout(sliderKapatmaZamanlayici);
+        sliderKapatmaZamanlayici = null;
+    }
 }
 
 function sliderNoktalariniCiz() {
@@ -4233,14 +4250,7 @@ function sliderResimGoster(index) {
 }
 
 function resimSliderModalKapat() {
-    if (sliderZamanlayici) {
-        clearInterval(sliderZamanlayici);
-        sliderZamanlayici = null;
-    }
-    if (sliderKapatmaZamanlayici) {
-        clearTimeout(sliderKapatmaZamanlayici);
-        sliderKapatmaZamanlayici = null;
-    }
+    sliderZamanlayicilariTemizle();
 
     resimSliderModal.classList.remove('slider-acik');
 
@@ -4263,14 +4273,7 @@ function resimSliderModalAc() {
         return;
     }
 
-    if (sliderZamanlayici) {
-        clearInterval(sliderZamanlayici);
-        sliderZamanlayici = null;
-    }
-    if (sliderKapatmaZamanlayici) {
-        clearTimeout(sliderKapatmaZamanlayici);
-        sliderKapatmaZamanlayici = null;
-    }
+    sliderZamanlayicilariTemizle();
 
     sliderIndex = 0;
     const ilkItem = sliderGorselleri[0];
@@ -4287,12 +4290,25 @@ function resimSliderModalAc() {
         });
     });
 
-    sliderZamanlayici = setInterval(() => {
-        if (sliderIndex >= sliderGorselleri.length - 1) {
+    if (sliderGorselleri.length === 1) {
+        sliderSonResimZamanlayici = setTimeout(() => {
             resimSliderModalKapat();
-            return;
+        }, SLIDER_SON_RESIM_BEKLEME);
+        return;
+    }
+
+    sliderZamanlayici = setInterval(() => {
+        const sonrakiIndex = sliderIndex + 1;
+        sliderResimGoster(sonrakiIndex);
+
+        if (sonrakiIndex >= sliderGorselleri.length - 1) {
+            clearInterval(sliderZamanlayici);
+            sliderZamanlayici = null;
+
+            sliderSonResimZamanlayici = setTimeout(() => {
+                resimSliderModalKapat();
+            }, SLIDER_SON_RESIM_BEKLEME);
         }
-        sliderResimGoster(sliderIndex + 1);
     }, SLIDER_GECIS_SURESI);
 }
 
